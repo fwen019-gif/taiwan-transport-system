@@ -1,11 +1,575 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
-    <title>全台公共交通系統</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>全台公共交通路線規劃系統</title>
+
+    <!-- Leaflet 地圖 -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #075985;
+            color: white;
+            padding: 28px 15px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        header p {
+            margin-bottom: 0;
+            color: #dbeafe;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #075985;
+            margin-top: 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: #e0f2fe;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+        }
+
+        .stat-box h3 {
+            margin: 5px;
+            font-size: 28px;
+            color: #0369a1;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .search-button {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        #map {
+            height: 430px;
+            border-radius: 10px;
+        }
+
+        .result {
+            background: #f8fafc;
+            padding: 15px;
+            margin-top: 12px;
+            border-left: 4px solid #0284c7;
+            border-radius: 6px;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #475569;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 650px) {
+            .search-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 23px;
+            }
+        }
+
+    </style>
+
 </head>
+
 <body>
-    <h1>全台公共交通路線規劃系統</h1>
-    <p>歡迎使用交通查詢系統</p>
+
+    <!-- 網站標題 -->
+    <header>
+
+        <h1>全台公共交通路線規劃系統</h1>
+
+        <p>
+            Taiwan Public Transportation System
+        </p>
+
+        <p>
+            整合全台交通資訊，讓旅程更加便利
+        </p>
+
+    </header>
+
+
+    <div class="container">
+
+
+        <!-- 交通資料統計 -->
+        <div class="card">
+
+            <h2>交通資料統計</h2>
+
+            <div class="stats">
+
+                <div class="stat-box">
+
+                    路線數量
+
+                    <h3 id="routes">0</h3>
+
+                </div>
+
+                <div class="stat-box">
+
+                    站點數量
+
+                    <h3 id="stops">0</h3>
+
+                </div>
+
+                <div class="stat-box">
+
+                    班次數量
+
+                    <h3 id="trips">0</h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- 路線搜尋 -->
+        <div class="card">
+
+            <h2>交通路線查詢</h2>
+
+            <div class="search-grid">
+
+                <div>
+
+                    <label for="start">出發地點</label>
+
+                    <input
+                        type="text"
+                        id="start"
+                        placeholder="請輸入起點站名">
+
+                </div>
+
+
+                <div>
+
+                    <label for="end">目的地點</label>
+
+                    <input
+                        type="text"
+                        id="end"
+                        placeholder="請輸入終點站名">
+
+                </div>
+
+
+                <div>
+
+                    <label for="transport">交通工具</label>
+
+                    <select id="transport">
+
+                        <option value="all">全部交通工具</option>
+
+                        <option value="3">公車</option>
+
+                        <option value="2">台鐵／火車</option>
+
+                        <option value="1">捷運／輕軌</option>
+
+                        <option value="4">渡輪</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <button
+                class="search-button"
+                onclick="searchRoute()">
+
+                搜尋交通路線
+
+            </button>
+
+
+            <div id="results" class="message">
+
+                請輸入起點與終點，開始搜尋。
+
+            </div>
+
+        </div>
+
+
+        <!-- 地圖 -->
+        <div class="card">
+
+            <h2>全台交通地圖</h2>
+
+            <div id="map"></div>
+
+        </div>
+
+
+        <!-- 站點搜尋 -->
+        <div class="card">
+
+            <h2>交通站點查詢</h2>
+
+            <input
+                type="text"
+                id="stopKeyword"
+                placeholder="輸入站名，例如：台北車站">
+
+            <button
+                style="margin-top:12px"
+                onclick="searchStops()">
+
+                查詢站點
+
+            </button>
+
+            <div id="stopResults"></div>
+
+        </div>
+
+    </div>
+
+
+    <footer>
+
+        全台公共交通路線規劃系統 © 2026
+
+        <br>
+
+        交通資料來源：公開 GTFS 資料
+
+    </footer>
+
+
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+
+    <script>
+
+        // 建立地圖
+        const map = L.map('map').setView(
+            [23.7, 120.9], 7
+        );
+
+        L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                attribution: '&copy; OpenStreetMap'
+            }
+        ).addTo(map);
+
+
+        // 站點標記圖層
+        const markers = L.layerGroup().addTo(map);
+
+
+        // 載入交通資料統計
+        async function loadStats() {
+
+            try {
+
+                const response = await fetch('/stats');
+
+                const data = await response.json();
+
+                document.getElementById('routes').textContent =
+                    data.routes;
+
+                document.getElementById('stops').textContent =
+                    data.stops;
+
+                document.getElementById('trips').textContent =
+                    data.trips;
+
+            }
+
+            catch (error) {
+
+                console.log('無法取得交通統計資料');
+
+            }
+
+        }
+
+
+        // 搜尋路線
+        async function searchRoute() {
+
+            const start =
+                document.getElementById('start').value.trim();
+
+            const end =
+                document.getElementById('end').value.trim();
+
+            const results =
+                document.getElementById('results');
+
+            if (!start || !end) {
+
+                results.textContent =
+                    '請輸入出發地點與目的地點。';
+
+                return;
+
+            }
+
+            results.textContent = '正在搜尋路線...';
+
+            try {
+
+                const response = await fetch(
+                    `/search_route?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`
+                );
+
+                const data = await response.json();
+
+                results.innerHTML = '';
+
+                if (data.error) {
+
+                    results.textContent = data.error;
+
+                    return;
+
+                }
+
+                if (data.length === 0) {
+
+                    results.textContent =
+                        '目前找不到直達路線。';
+
+                    return;
+
+                }
+
+                data.forEach(item => {
+
+                    const div = document.createElement('div');
+
+                    div.className = 'result';
+
+                    const title = document.createElement('h3');
+
+                    title.textContent =
+                        item.route_short_name ||
+                        item.route_long_name ||
+                        '交通路線';
+
+                    const detail = document.createElement('p');
+
+                    detail.textContent =
+                        `${item.start_name} → ${item.end_name}`;
+
+                    const time = document.createElement('p');
+
+                    time.textContent =
+                        `發車時間：${item.departure_time}　抵達時間：${item.arrival_time}`;
+
+                    div.append(title, detail, time);
+
+                    results.appendChild(div);
+
+                });
+
+            }
+
+            catch (error) {
+
+                results.textContent =
+                    '查詢失敗，請稍後再試。';
+
+            }
+
+        }
+
+
+        // 搜尋站點
+        async function searchStops() {
+
+            const keyword =
+                document.getElementById('stopKeyword').value.trim();
+
+            const result =
+                document.getElementById('stopResults');
+
+            if (!keyword) {
+
+                result.textContent = '請輸入站點名稱。';
+
+                return;
+
+            }
+
+            result.textContent = '搜尋中...';
+
+            try {
+
+                const response = await fetch(
+                    `/search_stops?keyword=${encodeURIComponent(keyword)}`
+                );
+
+                const data = await response.json();
+
+                result.innerHTML = '';
+
+                markers.clearLayers();
+
+                if (data.length === 0) {
+
+                    result.textContent = '找不到站點。';
+
+                    return;
+
+                }
+
+                data.forEach(stop => {
+
+                    if (!stop.stop_lat || !stop.stop_lon) {
+                        return;
+                    }
+
+                    const marker = L.marker([
+                        stop.stop_lat,
+                        stop.stop_lon
+                    ]);
+
+                    marker.bindPopup(stop.stop_name);
+
+                    markers.addLayer(marker);
+
+                });
+
+                const first = data.find(
+                    stop => stop.stop_lat && stop.stop_lon
+                );
+
+                if (first) {
+
+                    map.setView(
+                        [first.stop_lat, first.stop_lon],
+                        14
+                    );
+
+                }
+
+                result.textContent =
+                    `找到 ${data.length} 個站點，已顯示在地圖上。`;
+
+            }
+
+            catch (error) {
+
+                result.textContent =
+                    '站點查詢失敗。';
+
+            }
+
+        }
+
+
+        // 啟動網站
+        loadStats();
+
+    </script>
+
 </body>
+
 </html>
+
